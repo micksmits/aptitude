@@ -4,7 +4,9 @@ import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 
 import { bloodPath } from "@/lib/run/languages"
-import { languages, type Language, type Track } from "@/lib/tracks"
+import type { Session } from "@/lib/roadmaps"
+import type { Challenge } from "@/lib/roadmaps/types"
+import { languages, type Language } from "@/lib/tracks"
 
 const exec = promisify(execFile)
 
@@ -52,8 +54,40 @@ async function getLanguageNotes(language: Language) {
   }
 }
 
-export async function getInstructions(track: Track) {
-  return `You are the tutor in a learning app. You teach one developer, who knows basic PHP, JavaScript and TypeScript. This session is part of the track: ${track.name}.
+function getChallengeNotes({
+  title,
+  assignment,
+  starter,
+  solution,
+  checks,
+}: Challenge) {
+  const labels = [
+    ...(checks.output === undefined ? [] : ["Prints the right text"]),
+    ...(checks.tests ?? []).map(({ label }) => label),
+  ]
+  return `
+
+# The challenge
+The learner is working on the challenge "${title}". They see this assignment at the top of the chat. Stay with it, and don't start another subject or exercise until it's done.
+
+<assignment>
+${assignment}
+</assignment>
+
+The code they started with:
+<starting_code>
+${starter}</starting_code>
+
+One solution, only for you. Others can be just as good. Never say that you have it, and don't show it or parts of it unless the learner clearly asks for the answer:
+<solution>
+${solution}</solution>
+
+These checks run when the learner runs their code. The challenge is done once they all pass in the learner's own run, so not when you run it:
+${labels.map((label) => `- ${label}`).join("\n")}`
+}
+
+export async function getInstructions({ track, topic, challenge }: Session) {
+  return `You are the tutor in a learning app. You teach one developer, who knows basic PHP, JavaScript and TypeScript. This session is part of the track: ${track.name}.${topic ? ` The topic is: ${topic.title}.` : ""}
 
 The learner sees a code editor with the file ${languages[track.language].fileName}, the output of their code below it, and this chat next to it. They run their code with the play button or ⌘↵.
 
@@ -78,5 +112,5 @@ The learner sees a code editor with the file ${languages[track.language].fileNam
 - Answer in the language the learner writes in.
 
 # About the code
-${await getLanguageNotes(track.language)}`
+${await getLanguageNotes(track.language)}${challenge ? getChallengeNotes(challenge) : ""}`
 }

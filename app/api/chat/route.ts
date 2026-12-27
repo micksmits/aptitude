@@ -9,11 +9,28 @@ import {
 } from "ai"
 
 import { isLocalRequest } from "@/lib/local-request"
-import { tracks } from "@/lib/tracks"
+import { findSession } from "@/lib/roadmaps"
 import { getInstructions } from "@/lib/tutor/instructions"
 import { createTools, labSchema, type TutorMessage } from "@/lib/tutor/tools"
 
 const MODEL = process.env.TUTOR_MODEL ?? "anthropic/claude-opus-5.6"
+
+/**
+ * With a key of your own, the gateway sends requests straight to that provider,
+ * which bills them there. That way, the API credits of a Claude or ChatGPT
+ * subscription pay for the tutor. Without one, the gateway's balance does.
+ */
+function getGatewayOptions() {
+  const [provider] = MODEL.split("/")
+  const apiKey = {
+    anthropic: process.env.ANTHROPIC_API_KEY,
+    openai: process.env.OPENAI_API_KEY,
+  }[provider]
+  return {
+    caching: "auto" as const,
+    ...(apiKey && { only: [provider], byok: { [provider]: [{ apiKey }] } }),
+  }
+}
 
 /** Errors are plain text, because the chat shows them as they are. */
 function fail(message: string, status: number) {
@@ -44,11 +61,11 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null)
-  const track = tracks.find(({ slug }) => slug === body?.track)
+  const session = findSession(body?.id)
   const lab = labSchema.safeParse(body?.lab)
-  if (!track || !lab.success) return fail("Invalid request.", 400)
+  if (!session || !lab.success) return fail("Invalid request.", 400)
 
-  const tools = createTools(track, lab.data, request.signal)
+  const tools = createTools(session, lab.data, request.signal)
   const messages = await safeValidateUIMessages<TutorMessage>({
     messages: body.messages,
     tools,
@@ -59,16 +76,20 @@ export async function POST(request: Request) {
 
   const result = streamText({
     model: MODEL,
-    instructions: await getInstructions(track),
+    instructions: await getInstructions(session),
     // A stopped answer can end halfway through a tool call.
     messages: await convertToModelMessages(messages.data, {
       tools,
       ignoreIncompleteToolCalls: true,
     }),
     tools,
+    // A challenge already has a title.
+    activeTools: session.challenge
+      ? ["readCode", "runCode", "testCode"]
+      : undefined,
     stopWhen: isStepCount(12),
     abortSignal: request.signal,
-    providerOptions: { gateway: { caching: "auto" } },
+    providerOptions: { gateway: getGatewayOptions() },
   })
 
   return createUIMessageStreamResponse({

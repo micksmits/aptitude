@@ -6,6 +6,7 @@ import {
   PlayIcon,
   RotateCcwIcon,
 } from "lucide-react"
+import { useRouter } from "next/navigation"
 import * as React from "react"
 
 import { AnimatedCode } from "@/components/lesson/animated-code"
@@ -13,7 +14,9 @@ import { NextButton } from "@/components/lesson/next-button"
 import { Button } from "@/components/ui/button"
 import { useAutoplay } from "@/hooks/use-autoplay"
 import type { CodeAnimation } from "@/lib/code-animation"
-import type { LessonStep } from "@/lib/lessons"
+import type { NextItem } from "@/lib/next-item"
+import type { LessonStep } from "@/lib/roadmaps/types"
+import { saveNow } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 /** Text in which the parts between backticks are code. */
@@ -33,9 +36,17 @@ function StepText({ children }: { children: string }) {
 }
 
 export function LessonPlayer({
+  id,
+  done,
+  next,
   steps,
   animation,
 }: {
+  /** Of the session. */
+  id: string
+  done: boolean
+  /** Where to go after the last step. */
+  next: NextItem
   steps: LessonStep[]
   animation: CodeAnimation
 }) {
@@ -48,9 +59,18 @@ export function LessonPlayer({
 
   const [autoplay, setAutoplay] = useAutoplay()
 
-  function goTo(next: number) {
-    if (next < 0 || next >= steps.length) return
-    setPosition({ run, step: next, previousStep: step })
+  const router = useRouter()
+  const isLast = step === steps.length - 1
+  const isFinished = isLast && !done
+  React.useEffect(() => {
+    if (!isFinished) return
+    // Then the roadmap shows it too, also with the browser's back button.
+    void saveNow(id, { done: true }).then(() => router.refresh())
+  }, [isFinished, id, router])
+
+  function goTo(target: number) {
+    if (target < 0 || target >= steps.length) return
+    setPosition({ run, step: target, previousStep: step })
   }
 
   return (
@@ -94,7 +114,7 @@ export function LessonPlayer({
             key={`${run}-${step}`}
             seconds={steps[step].seconds}
             autoplay={autoplay}
-            isLast={step === steps.length - 1}
+            next={isLast ? next : undefined}
             onNext={() => goTo(step + 1)}
           />
           <Button

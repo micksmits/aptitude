@@ -1,7 +1,9 @@
 import { ChevronRightIcon } from "lucide-react"
+import Link from "next/link"
 import type * as React from "react"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import type { NextItem } from "@/lib/next-item"
 
 import "./next-button.css"
 
@@ -12,14 +14,29 @@ import "./next-button.css"
 export function NextButton({
   seconds,
   autoplay,
-  isLast,
+  next,
   onNext,
 }: {
   seconds: number
   autoplay: boolean
-  isLast: boolean
+  /** Given at the last step: the next lesson or challenge. */
+  next?: NextItem
   onNext: () => void
 }) {
+  if (next) {
+    return (
+      <Link
+        href={next.href}
+        transitionTypes={[next.transitionType]}
+        aria-label={next.label}
+        title={next.label}
+        className={buttonVariants({ size: "icon" })}
+      >
+        <ChevronRightIcon />
+      </Link>
+    )
+  }
+
   return (
     <Button
       size="icon"
@@ -27,11 +44,10 @@ export function NextButton({
       className="relative"
       aria-label="Next step"
       title="Next step"
-      disabled={isLast}
       onClick={onNext}
     >
       <ChevronRightIcon />
-      {autoplay && !isLast && (
+      {autoplay && (
         <svg
           aria-hidden
           viewBox="0 0 34 34"

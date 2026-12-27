@@ -3,9 +3,9 @@ import "server-only"
 import { tool, type InferUITools, type UIMessage } from "ai"
 import { z } from "zod"
 
-import { runCode } from "@/lib/run/run-code"
+import type { Session } from "@/lib/roadmaps"
+import { runChallenge, runCode } from "@/lib/run/run-code"
 import type { RunResult } from "@/lib/run/types"
-import type { Track } from "@/lib/tracks"
 
 /** What is in the lab at the moment the learner sends a message. */
 export const labSchema = z.object({
@@ -16,6 +16,15 @@ export const labSchema = z.object({
       status: z.enum(["success", "compile-error", "runtime-error", "stopped"]),
       output: z.string(),
       message: z.string().optional(),
+      checks: z
+        .array(
+          z.object({
+            label: z.string(),
+            passed: z.boolean(),
+            message: z.string().optional(),
+          })
+        )
+        .optional(),
       outdated: z.boolean(),
     })
     .optional(),
@@ -32,11 +41,20 @@ function shorten(output: string) {
     : output
 }
 
-function report({ status, output, message }: Omit<RunResult, "durationMs">) {
-  return { status, output: shorten(output), message }
+function report({
+  status,
+  output,
+  message,
+  checks,
+}: Omit<RunResult, "durationMs">) {
+  return { status, output: shorten(output), message, checks }
 }
 
-export function createTools(track: Track, lab: Lab, signal: AbortSignal) {
+export function createTools(
+  { track, challenge }: Session,
+  lab: Lab,
+  signal: AbortSignal
+) {
   return {
     readCode: tool({
       description:
@@ -52,10 +70,19 @@ export function createTools(track: Track, lab: Lab, signal: AbortSignal) {
     }),
     runCode: tool({
       description:
-        "Compile and run the code that is in the learner's editor now, unchanged.",
+        "Compile and run the code that is in the learner's editor now, unchanged. In a challenge, this also runs its checks.",
       inputSchema: z.object({}),
       execute: async () =>
-        report(await runCode(track.language, lab.code, signal)),
+        report(
+          challenge
+            ? await runChallenge(
+                track.language,
+                lab.code,
+                challenge.checks,
+                signal
+              )
+            : await runCode(track.language, lab.code, signal)
+        ),
     }),
     testCode: tool({
       description:

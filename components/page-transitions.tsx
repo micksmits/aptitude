@@ -5,9 +5,11 @@ import type * as React from "react"
 export const OPEN_ROADMAP = "open-roadmap"
 export const CLOSE_ROADMAP = "close-roadmap"
 
-/** Transition types for the links between a lesson and a challenge. */
+/** Transition types for the links between lessons and challenges. */
 export const OPEN_LESSON = "open-lesson"
 export const OPEN_CHALLENGE = "open-challenge"
+/** To one of the same kind. */
+export const OPEN_SAME_KIND = "open-same-kind"
 
 /**
  * Wraps a whole page. React only runs enter and exit on a ViewTransition with
@@ -19,6 +21,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     [CLOSE_ROADMAP]: "page-close",
     [OPEN_LESSON]: "page-fade",
     [OPEN_CHALLENGE]: "page-fade",
+    [OPEN_SAME_KIND]: "page-fade",
     default: "none",
   }
   return (

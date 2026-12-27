@@ -1,25 +1,25 @@
 import { notFound } from "next/navigation"
+import { connection } from "next/server"
 
-import { Lab } from "@/components/lab/lab"
-import { ModeSwitch } from "@/components/lab/mode-switch"
-import { PageTransition } from "@/components/page-transitions"
-import { tracks } from "@/lib/tracks"
+import { LabPage } from "@/components/lab/lab-page"
+import { getSession } from "@/lib/progress"
+import { languages, tracks } from "@/lib/tracks"
 
-export default async function LabPage({ params }: PageProps<"/lab/[track]">) {
+/** Free practice, without an assignment. */
+export default async function PracticePage({
+  params,
+}: PageProps<"/lab/[track]">) {
+  await connection()
   const { track: slug } = await params
   const track = tracks.find((track) => track.slug === slug)
   if (!track) notFound()
 
   return (
-    <PageTransition>
-      {/* Without rubber-banding, on the page itself too. */}
-      <div className="flex min-h-svh flex-col md:h-svh [html:has(&)]:overscroll-none">
-        <Lab
-          key={slug}
-          track={track}
-          actions={<ModeSwitch track={slug} mode="challenge" />}
-        />
-      </div>
-    </PageTransition>
+    <LabPage
+      id={slug}
+      track={track}
+      starter={languages[track.language].starter}
+      saved={getSession(slug)}
+    />
   )
 }

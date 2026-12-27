@@ -126,6 +126,7 @@ function TutorMessage({
 }
 
 export function Chat({
+  assignment,
   messages,
   status,
   error,
@@ -134,6 +135,8 @@ export function Chat({
   onRetry,
   className,
 }: {
+  /** Markdown, shown above the messages. */
+  assignment?: string
   messages: ChatMessage[]
   status: ChatStatus
   error?: Error
@@ -156,7 +159,16 @@ export function Chat({
         <MessageScroller className="flex-1">
           <MessageScrollerViewport className="overscroll-none">
             <MessageScrollerContent className="p-1">
-              {messages.length === 0 && (
+              {assignment && (
+                <MessageScrollerItem messageId="assignment">
+                  <Message>
+                    <MessageContent>
+                      <Markdown>{assignment}</Markdown>
+                    </MessageContent>
+                  </Message>
+                </MessageScrollerItem>
+              )}
+              {!assignment && messages.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                   What do you want to learn? You can also ask the tutor to
                   suggest something.

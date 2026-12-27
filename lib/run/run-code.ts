@@ -3,9 +3,11 @@ import "server-only"
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 
-import { runners, sandbox } from "@/lib/run/languages"
+import type { Checks } from "@/lib/roadmaps/types"
+import { RunError, runners, sandbox } from "@/lib/run/languages"
+import type { TestResult } from "@/lib/run/rust-tests"
 import { runInSandbox } from "@/lib/run/sandbox"
-import type { RunResult } from "@/lib/run/types"
+import type { Check, RunResult } from "@/lib/run/types"
 import { languages, type Language } from "@/lib/tracks"
 
 // Each language reuses one folder, because compilers cache by path. So runs
@@ -16,13 +18,16 @@ const shared = globalThis as typeof globalThis & {
 }
 const queue = (shared.runQueue ??= new Map())
 
-export function runCode(
+type Run = RunResult & { tests?: TestResult[] }
+
+function enqueue(
   language: Language,
   code: string,
-  signal: AbortSignal
-): Promise<RunResult> {
+  signal: AbortSignal,
+  tests?: string[]
+): Promise<Run> {
   const previous = queue.get(language) ?? Promise.resolve()
-  const run = previous.then(() => execute(language, code, signal))
+  const run = previous.then(() => execute(language, code, signal, tests))
   queue.set(
     language,
     run.catch(() => {})
@@ -30,20 +35,81 @@ export function runCode(
   return run
 }
 
-async function execute(
+export function runCode(
   language: Language,
   code: string,
   signal: AbortSignal
 ): Promise<RunResult> {
+  return enqueue(language, code, signal)
+}
+
+/** Runs the program, and if that goes well also the checks of a challenge. */
+export async function runChallenge(
+  language: Language,
+  code: string,
+  { output, tests = [] }: Checks,
+  signal: AbortSignal
+): Promise<RunResult> {
+  const program = await runCode(language, code, signal)
+  if (program.status !== "success") return program
+
+  const checks: Check[] = []
+  if (output !== undefined) {
+    const passed = program.output.trim() === output.trim()
+    checks.push({
+      label: "Prints the right text",
+      passed,
+      message: passed ? undefined : `Expected:\n${output}`,
+    })
+  }
+  if (tests.length === 0) return { ...program, checks }
+
+  const testCodes = tests.map(({ code }) => code)
+  const run = await enqueue(language, code, signal, testCodes)
+  const problem =
+    run.status === "compile-error"
+      ? `The checks don't fit your code. Did a function change?\n${run.output}`
+      : run.status === "stopped"
+        ? run.message
+        : undefined
+  tests.forEach(({ label }, index) => {
+    const result = run.tests?.[index] ?? { passed: false }
+    checks.push({
+      label,
+      ...result,
+      // The same for every check, so only show it once.
+      message: result.message ?? (index === 0 ? problem : undefined),
+    })
+  })
+  return {
+    ...program,
+    checks,
+    durationMs: program.durationMs + run.durationMs,
+  }
+}
+
+async function execute(
+  language: Language,
+  code: string,
+  signal: AbortSignal,
+  tests?: string[]
+): Promise<Run> {
   const start = performance.now()
   const work = path.join(sandbox, language, "work")
   const cache = path.join(sandbox, language, "cache")
-  const runner = await runners[language]({ work, cache })
+  const runner = await runners[language]({ work, cache, tests })
+
+  if (tests && !runner.parseTests) {
+    throw new RunError("This language can't check challenges yet.")
+  }
 
   await rm(work, { recursive: true, force: true })
   await mkdir(work, { recursive: true })
   await mkdir(cache, { recursive: true })
-  const files = { ...runner.files, [languages[language].fileName]: code }
+  const files = {
+    ...runner.files,
+    [languages[language].fileName]: code + (runner.suffix ?? ""),
+  }
   for (const [name, content] of Object.entries(files)) {
     await writeFile(path.join(work, name), content)
   }
@@ -52,8 +118,9 @@ async function execute(
     status: RunResult["status"],
     output: string,
     message?: string
-  ): RunResult => ({
+  ): Run => ({
     status,
+    tests: tests && runner.parseTests?.(output, tests.length),
     output: (runner.clean?.(output) ?? output)
       .replaceAll(`file://${work}/`, "")
       .replaceAll(`${work}/`, ""),

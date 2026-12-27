@@ -1,3 +1,5 @@
+import type { LiquidName } from "@/components/liquid/liquids"
+
 export type Language = "rust" | "go" | "blood" | "typescript"
 
 /** The file each language is written in, and what it starts with. */
@@ -43,15 +45,22 @@ console.log(sum([1, 2, 3]))
   },
 }
 
-export type Track = { slug: string; name: string; language: Language }
+export type Track = {
+  slug: string
+  name: string
+  language: Language
+  /** Fills its card as the learner progresses. */
+  liquid: LiquidName
+}
 
 export const tracks: Track[] = [
-  { slug: "rust", name: "Rust", language: "rust" },
-  { slug: "go", name: "Go", language: "go" },
-  { slug: "blood", name: "Blood", language: "blood" },
+  { slug: "rust", name: "Rust", language: "rust", liquid: "lava" },
+  { slug: "go", name: "Go", language: "go", liquid: "starlight" },
+  { slug: "blood", name: "Blood", language: "blood", liquid: "blood" },
   {
     slug: "dsa",
     name: "Data structures and algorithms",
     language: "typescript",
+    liquid: "metal",
   },
 ]

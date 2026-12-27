@@ -1,8 +1,6 @@
 /* Classes and types come from page-transitions.tsx. */
 
 :root {
-  /* Opaque, so the moving card covers what it passes over. */
-  --surface: color-mix(in oklab, var(--muted) 50%, var(--background));
   --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -17,6 +15,16 @@
   z-index: 10;
   animation-duration: 280ms;
   animation-timing-function: var(--ease-snappy);
+}
+
+/* Only the new card, which has the same liquid. Two would show as a ghost. */
+::view-transition-old(.roadmap-card) {
+  display: none;
+}
+::view-transition-new(.roadmap-card) {
+  height: 100%;
+  object-fit: cover;
+  animation: none;
 }
 
 /* Opening: home fades, then the items slide in one after another. */
@@ -58,16 +66,12 @@
   .lesson-intro {
     view-transition-name: lesson-intro;
   }
-  .mode-pill {
-    view-transition-name: mode-pill;
-  }
 
   --lab-duration: 330ms;
   /* From the size and place of code in a lesson to that in the editor. */
   --in-editor: translate(38px, 48px) scale(0.47);
 
-  &::view-transition-group(lab-code),
-  &::view-transition-group(mode-pill) {
+  &::view-transition-group(lab-code) {
     animation-duration: var(--lab-duration);
     animation-timing-function: var(--ease-snappy);
   }

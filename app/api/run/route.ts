@@ -1,7 +1,9 @@
 import { isLocalRequest } from "@/lib/local-request"
 import { RunError } from "@/lib/run/languages"
-import { runCode } from "@/lib/run/run-code"
-import { tracks } from "@/lib/tracks"
+import { saveSession } from "@/lib/progress"
+import { findSession } from "@/lib/roadmaps"
+import { runChallenge, runCode } from "@/lib/run/run-code"
+import { hasPassed } from "@/lib/run/types"
 
 const MAX_CODE_LENGTH = 100_000
 
@@ -14,9 +16,9 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null)
-  const track = tracks.find(({ slug }) => slug === body?.track)
+  const session = findSession(body?.id)
   if (
-    !track ||
+    !session ||
     typeof body.code !== "string" ||
     body.code.length > MAX_CODE_LENGTH
   ) {
@@ -24,9 +26,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    return Response.json(
-      await runCode(track.language, body.code, request.signal)
+    const { track, challenge } = session
+    if (!challenge) {
+      return Response.json(
+        await runCode(track.language, body.code, request.signal)
+      )
+    }
+    const result = await runChallenge(
+      track.language,
+      body.code,
+      challenge.checks,
+      request.signal
     )
+    if (hasPassed(result)) {
+      saveSession(body.id, { code: body.code, done: true })
+    }
+    return Response.json(result)
   } catch (error) {
     if (error instanceof RunError) {
       return Response.json({ error: error.message }, { status: 409 })
