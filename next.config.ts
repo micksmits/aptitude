@@ -1,5 +1,11 @@
 import type { NextConfig } from "next"
 
-const nextConfig: NextConfig = {}
+const nextConfig: NextConfig = {
+  experimental: {
+    // Otherwise, pages in development wait for the hot reload connection before
+    // they start. If that hangs, nothing on the page works.
+    reactDebugChannel: false,
+  },
+}
 
 export default nextConfig
