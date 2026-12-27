@@ -47,8 +47,9 @@ The tutor gives hints before answers when it poses a problem.
 
 ## Phase 2: roadmaps
 
-**How it works now:** the content is written by hand in `lib/roadmaps/`. Only Ownership in the Rust roadmap is written so far. The assignment of a challenge is at the top of its chat. Running the code also runs the checks, and the challenge is done when they all pass. A lesson is done at its last step. After either, a button leads to the next one. Run `bun run check:content` after changing content: it runs every lesson step, starting code and solution. Checks that call functions only work for Rust so far.
+**How it works now:** the content is written by hand in `lib/roadmaps/`. Only Basics and Ownership in the Rust roadmap are written so far. The assignment of a challenge is at the top of its chat. Running the code also runs the checks, and the challenge is done when they all pass. A lesson is done at its last step. After either, a button leads to the next one. Run `bun run check:content` after changing content: it runs every lesson step, starting code and solution. Checks that call functions only work for Rust so far.
 
+- Challenges in a topic get harder and harder: from fixing one line, to writing a function, to a last one that needs everything from the topic. They only use what came before, or explain it. How long a topic should be is still open; Basics is the one to figure it out with. In Basics, challenges give the learner a function to fill in, because writing functions comes in the next topic.
 - One roadmap per language, plus one for data structures and algorithms
 - Topics have prerequisites, and a status: not started, in progress or done
 - Shared topics are taught by comparison. Memory management, for example, is garbage collection in Go, and ownership without a garbage collector in Rust and Blood.

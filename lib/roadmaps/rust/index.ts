@@ -1,3 +1,4 @@
+import { basics } from "@/lib/roadmaps/rust/basics"
 import { ownership } from "@/lib/roadmaps/rust/ownership"
 import type { Topic } from "@/lib/roadmaps/types"
 
@@ -6,7 +7,7 @@ export const rust: Topic[] = [
     slug: "basics",
     title: "Basics",
     summary: "Variables, types, and printing",
-    items: [],
+    items: basics,
   },
   {
     slug: "functions-and-control-flow",
