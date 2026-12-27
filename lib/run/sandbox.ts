@@ -1,14 +1,79 @@
 import "server-only"
 
 import { execFile, spawn } from "node:child_process"
+import { readdir, readFile, stat } from "node:fs/promises"
 import path from "node:path"
 import { promisify } from "node:util"
+
+import type { Language } from "@/lib/tracks"
 
 const exec = promisify(execFile)
 const profiles = path.join(process.cwd(), "lib/run/profiles")
 
+/** Only in the container. On a Mac, everything runs as you. */
+const isContainer = process.platform === "linux"
+
+/**
+ * In the container, every language has a user for its compiler and one for the
+ * learner's programs. So a program can't touch the compiler's cache, and
+ * stopping it is a matter of ending everything that user runs.
+ */
+export function getUsers(language: Language) {
+  if (!isContainer) return
+  const index = ["rust", "go", "blood", "typescript"].indexOf(language)
+  return { compiler: 2000 + index, program: 3000 + index }
+}
+
+export async function giveTo(user: number | undefined, ...folders: string[]) {
+  if (user === undefined) return
+  for (const folder of folders) {
+    if ((await stat(folder)).uid !== user) {
+      await exec("/bin/chown", ["-R", `${user}:${user}`, folder])
+    }
+    await exec("/bin/chmod", ["700", folder])
+  }
+}
+
+async function findProcesses(user: number) {
+  const ids = (await readdir("/proc")).filter((name) => /^\d+$/.test(name))
+  const owned = await Promise.all(
+    ids.map(async (id) => {
+      const info = await stat(`/proc/${id}`).catch(() => null)
+      return info?.uid === user ? [Number(id)] : []
+    })
+  )
+  return owned.flat()
+}
+
+/** Also ends processes that left their process group. */
+async function endProcesses(user: number) {
+  for (let round = 0; round < 20; round++) {
+    const ids = await findProcesses(user)
+    if (ids.length === 0) return
+    for (const id of ids) {
+      try {
+        process.kill(id, "SIGKILL")
+      } catch {
+        // It already ended.
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+}
+
+async function userMemoryMb(user: number) {
+  let kb = 0
+  for (const id of await findProcesses(user)) {
+    const status = await readFile(`/proc/${id}/status`, "utf8").catch(() => "")
+    kb += Number(/^VmRSS:\s+(\d+)/m.exec(status)?.[1] ?? 0)
+  }
+  return kb / 1024
+}
+
 export type SandboxOptions = {
   profile: "compile" | "run"
+  /** Who runs it, in the container. */
+  user?: number
   command: [string, ...string[]]
   /** The only folder the process can write to, besides the cache. */
   work: string
@@ -39,9 +104,14 @@ async function groupMemoryMb(group: number) {
   return kb / 1024
 }
 
-/** Runs a command under macOS's sandbox-exec, with limits. */
+/**
+ * Runs a command with limits. On a Mac, sandbox-exec keeps it away from the
+ * network and your files. In the container there is nothing to keep it away
+ * from: that has no network, no secrets, and only its own user's files.
+ */
 export function runInSandbox({
   profile,
+  user,
   command,
   work,
   cache,
@@ -62,22 +132,30 @@ export function runInSandbox({
       .filter(Boolean)
       .join("; ")
 
+    const jail = [
+      "/usr/bin/sandbox-exec",
+      ...["-D", `WORK=${work}`],
+      ...["-D", `CACHE=${cache}`],
+      ...["-D", `TOOLCHAIN=${toolchain}`],
+      ...["-D", `BIN=${command[0]}`],
+      ...["-f", path.join(profiles, `${profile}.sb`)],
+    ]
+    if (isContainer && user === undefined) {
+      throw new Error("Code needs its own user in the container.")
+    }
+
     const child = spawn(
       "/bin/sh",
       [
         "-c",
         `${limits}; exec "$@"`,
         "sh",
-        "/usr/bin/sandbox-exec",
-        ...["-D", `WORK=${work}`],
-        ...["-D", `CACHE=${cache}`],
-        ...["-D", `TOOLCHAIN=${toolchain}`],
-        ...["-D", `BIN=${command[0]}`],
-        ...["-f", path.join(profiles, `${profile}.sb`)],
+        ...(isContainer ? [] : jail),
         ...command,
       ],
       {
         cwd: work,
+        ...(user !== undefined && { uid: user, gid: user }),
         // Its own process group, so stopping it also stops its children.
         detached: true,
         stdio: ["ignore", "pipe", "pipe"],
@@ -105,6 +183,7 @@ export function runInSandbox({
       } catch {
         // It already ended.
       }
+      if (user !== undefined) void endProcesses(user)
     }
 
     function collect(chunk: Buffer) {
@@ -121,7 +200,9 @@ export function runInSandbox({
     )
     const memory = setInterval(async () => {
       if (child.pid === undefined) return
-      const used = await groupMemoryMb(child.pid).catch(() => 0)
+      const used = await (
+        user === undefined ? groupMemoryMb(child.pid) : userMemoryMb(user)
+      ).catch(() => 0)
       if (used > memoryMb) {
         stop(`Stopped: it used more than ${memoryMb} MB of memory.`)
       }
@@ -142,8 +223,9 @@ export function runInSandbox({
       cleanUp()
       reject(error)
     })
-    child.on("close", (exitCode) => {
+    child.on("close", async (exitCode) => {
       cleanUp()
+      if (user !== undefined) await endProcesses(user).catch(() => {})
       resolve({
         exitCode,
         output: Buffer.concat(chunks).toString("utf8"),

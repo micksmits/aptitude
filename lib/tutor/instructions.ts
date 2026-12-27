@@ -1,14 +1,10 @@
 import "server-only"
 
-import { execFile } from "node:child_process"
-import { promisify } from "node:util"
-
-import { bloodPath } from "@/lib/run/languages"
 import type { Session } from "@/lib/roadmaps"
 import type { Challenge } from "@/lib/roadmaps/types"
+import { readBloodGuide } from "@/lib/run/languages"
+import { hasRunner, readGuideRemotely } from "@/lib/run/remote"
 import { languages, type Language } from "@/lib/tracks"
-
-const exec = promisify(execFile)
 
 const languageNotes: Record<Exclude<Language, "blood">, string> = {
   rust: "The code is one file, compiled with rustc (2024 edition). Only the standard library is available.",
@@ -29,11 +25,11 @@ const guideTopics = [
 let bloodNotes: Promise<string> | undefined
 
 /** The guide that comes with the installed compiler, so versions match. */
-async function readBloodGuide() {
+async function getBloodNotes() {
   const topics = await Promise.all(
     guideTopics.map(async (topic) => {
-      const { stdout } = await exec(bloodPath, ["guide", topic, "--no-color"])
-      return `<topic name="${topic}">\n${stdout.trim()}\n</topic>`
+      const text = await (hasRunner ? readGuideRemotely : readBloodGuide)(topic)
+      return `<topic name="${topic}">\n${text}\n</topic>`
     })
   )
   return `Blood is new and changes often, so what you remember about it is probably wrong. Rely on this guide, which matches the installed compiler. Always check Blood code with testCode before you show it. The code is one file with the namespace lab, and only std is available.
@@ -45,7 +41,7 @@ ${topics.join("\n")}
 
 async function getLanguageNotes(language: Language) {
   if (language !== "blood") return languageNotes[language]
-  bloodNotes ??= readBloodGuide()
+  bloodNotes ??= getBloodNotes()
   try {
     return await bloodNotes
   } catch {

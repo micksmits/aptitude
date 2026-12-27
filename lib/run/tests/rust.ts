@@ -1,6 +1,6 @@
 import "server-only"
 
-export type TestResult = { passed: boolean; message?: string }
+import type { TestResult } from "@/lib/run/tests/types"
 
 /** The learner's file stays the main one, so line numbers don't change. */
 export const rustTestSuffix = "\n#[cfg(test)]\nmod tests;\n"

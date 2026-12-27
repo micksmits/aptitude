@@ -1,0 +1,64 @@
+# Aptitude on this Mac, in Colima: https://aptitude.localhost
+# Start or update it with: bun run deploy
+name: aptitude
+
+services:
+  app:
+    image: aptitude-app:local
+    build: { context: ., target: app }
+    container_name: aptitude
+    restart: unless-stopped
+    init: true
+    ports: ["127.0.0.1:4500:3000"]
+    env_file: .env.local
+    environment:
+      APP_ORIGIN: https://aptitude.localhost
+      APTITUDE_DB: /data/aptitude.db
+      RUNNER_SOCKET: /socket/runner.sock
+    volumes:
+      - data:/data
+      - socket:/socket
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+
+  # Runs the code you write. No network, no keys and no saved progress, so a
+  # program that misbehaves has nothing to reach.
+  runner:
+    image: aptitude-runner:local
+    build: { context: ., target: runner }
+    container_name: aptitude-runner
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    volumes:
+      - work:/work
+      - socket:/socket
+    read_only: true
+    tmpfs: ["/tmp"]
+    # To run every language as its own user, and to stop its programs.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    cpus: 4
+    pids_limit: 512
+
+volumes:
+  data:
+  socket:
+  work:

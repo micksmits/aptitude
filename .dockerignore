@@ -1,0 +1,7 @@
+# Only what the Dockerfile copies. So no keys, and nothing from your own files.
+*
+!.next/standalone
+!.next/static
+!.next/runner.mjs
+!public
+**/.env*
