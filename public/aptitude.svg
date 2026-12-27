@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#09090b"/>
+  <path id="brace" fill="white" d="M30 8V15Q27 15 26 19L24 26Q23 30 19 32Q22 35 20 40L18 45Q17 48 21 50L18 56Q7 53 10 44L13 36Q14 33 9 31L11 26Q16 27 17 23L19 16Q21 8 30 8Z"/>
+  <use href="#brace" transform="translate(64) scale(-1 1)"/>
+</svg>
