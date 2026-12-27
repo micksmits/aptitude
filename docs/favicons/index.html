@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aptitude · Favicon studies</title>
+<style>
+  body { margin: auto; max-width: 760px; padding: 6vmin; background: #f6f6f7; color: #18181b; font: 15px system-ui }
+  h1 { font-size: 24px; letter-spacing: -.04em; margin: 0 0 24px }
+  main { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px }
+  article { background: white; border-radius: 16px; overflow: hidden }
+  h2 { font-size: 15px; margin: 16px 18px }
+  b { font: 13px monospace; color: #888; margin-right: 10px }
+  a img { display: block; width: min(128px, 23vw); margin: 22px auto 34px }
+  footer, span { display: flex; align-items: center; justify-content: center }
+  span { flex: 1; background: #eeeef0; gap: 8px; height: 42px; font-size: 13px }
+  span + span { background: #303035; color: white }
+  @media(max-width: 490px) { span { font-size: 0; gap: 0 } }
+</style>
+<h1>Aptitude · Favicon studies</h1>
+<main></main>
+<script>
+  for (const [i, name] of ["Peak", "Loop", "Split", "Tide"].entries()) {
+    const src = name.toLowerCase() + ".svg"
+    const tab = `<span><img src="${src}" width="16" height="16" alt="">Aptitude</span>`
+    document.querySelector("main").insertAdjacentHTML("beforeend", `
+      <article>
+        <h2><b>0${i+1}</b>${name}</h2>
+        <a href="${src}"><img src="${src}" alt="Open ${name} SVG"></a>
+        <footer>${tab}${tab}</footer>
+      </article>`)
+  }
+</script>

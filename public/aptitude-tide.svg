@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="tide" gradientUnits="userSpaceOnUse" x1="10" y1="8" x2="53" y2="22">
+      <stop stop-color="#52f7ef"/>
+      <stop offset=".52" stop-color="#59adff"/>
+      <stop offset="1" stop-color="#b58aff"/>
+    </linearGradient>
+    <clipPath id="wave"><path d="M0 32C24 46 39 19 64 29V64H0Z"/></clipPath>
+    <path id="brace" d="M30 8V15Q27 15 26 19L24 26Q23 30 19 32Q22 35 20 40L18 45Q17 48 21 50L18 56Q7 53 10 44L13 36Q14 33 9 31L11 26Q16 27 17 23L19 16Q21 8 30 8Z"/>
+    <clipPath id="split">
+      <use href="#brace"/>
+      <use href="#brace" transform="translate(64) scale(-1 1)"/>
+    </clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#09090b"/>
+  <g clip-path="url(#split)">
+    <rect width="64" height="64" fill="white"/>
+    <rect width="64" height="64" fill="url(#tide)" clip-path="url(#wave)"/>
+  </g>
+</svg>
