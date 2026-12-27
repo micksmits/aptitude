@@ -1,5 +1,8 @@
 import "server-only"
 
+import { blood } from "@/lib/roadmaps/blood"
+import { dsa } from "@/lib/roadmaps/dsa"
+import { go } from "@/lib/roadmaps/go"
 import { rust } from "@/lib/roadmaps/rust"
 import type { Challenge, Lesson, Topic } from "@/lib/roadmaps/types"
 import { tracks, type Track } from "@/lib/tracks"
@@ -12,7 +15,12 @@ export type Session = {
 }
 
 /** By track. A track without topics only has free practice. */
-export const roadmaps: Partial<Record<string, Topic[]>> = { rust }
+export const roadmaps: Partial<Record<string, Topic[]>> = {
+  rust,
+  go,
+  blood,
+  dsa,
+}
 
 /** Identifies a lesson or challenge in the database and in requests. */
 export function getItemId(track: string, topic: string, item: string) {
