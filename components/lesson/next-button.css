@@ -1,0 +1,30 @@
+/* A border that goes around the button until the next step starts. */
+.next-progress {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.next-progress path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: next-progress var(--duration) linear forwards;
+}
+
+@keyframes next-progress {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* No animation also means the lesson doesn't continue on its own. */
+@media (prefers-reduced-motion: reduce) {
+  .next-progress {
+    display: none;
+  }
+}

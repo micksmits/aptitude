@@ -1,0 +1,10 @@
+(version 1)
+; The learner's program: no network, no other programs, and no files outside
+; its own folder.
+(deny default)
+(import "system.sb")
+(allow process-exec (literal (param "BIN")))
+(allow sysctl-read)
+(allow file-read-metadata)
+(allow file-read* (subpath (param "TOOLCHAIN")) (subpath (param "WORK")))
+(allow file-write* (subpath (param "WORK")))

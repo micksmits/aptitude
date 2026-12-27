@@ -1,0 +1,215 @@
+/* Classes and types come from page-transitions.tsx. */
+
+:root {
+  /* Opaque, so the moving card covers what it passes over. */
+  --surface: color-mix(in oklab, var(--muted) 50%, var(--background));
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+/* Home <-> roadmap */
+
+/* The card slides between its place in the row and the side of the page. */
+::view-transition-group(.roadmap-card) {
+  z-index: 10;
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-snappy);
+}
+
+/* Opening: home fades, then the items slide in one after another. */
+::view-transition-old(.page-open) {
+  animation: 90ms ease-out both page-fade-out;
+}
+::view-transition-new(.page-open) {
+  animation: 90ms ease-out both page-fade-in;
+}
+/* Live elements rather than snapshots. The last one ends with the card. */
+:root:active-view-transition-type(open-roadmap) .roadmap-item {
+  animation: 180ms var(--ease-snappy) calc(var(--index) * 14ms) both
+    roadmap-item-in;
+}
+
+/* Closing: the items leave to the right, then home fades back in. */
+::view-transition-old(.page-close) {
+  animation: 100ms ease-in both page-slide-out;
+}
+::view-transition-new(.page-close) {
+  animation: 140ms ease-out 100ms both page-fade-in;
+}
+
+/*
+ * Lesson <-> challenge. The code is what they share: the large code of a lesson
+ * shrinks into the editor, and grows back out of it. The other parts make room.
+ * Names are only set during this transition, so other ones don't see them.
+ */
+:root:active-view-transition-type(open-lesson, open-challenge) {
+  .lab-code {
+    view-transition-name: lab-code;
+  }
+  .lab-output {
+    view-transition-name: lab-output;
+  }
+  .lab-chat {
+    view-transition-name: lab-chat;
+  }
+  .lesson-intro {
+    view-transition-name: lesson-intro;
+  }
+  .mode-pill {
+    view-transition-name: mode-pill;
+  }
+
+  --lab-duration: 330ms;
+  /* From the size and place of code in a lesson to that in the editor. */
+  --in-editor: translate(38px, 48px) scale(0.47);
+
+  &::view-transition-group(lab-code),
+  &::view-transition-group(mode-pill) {
+    animation-duration: var(--lab-duration);
+    animation-timing-function: var(--ease-snappy);
+  }
+  &::view-transition-group(lab-code) {
+    z-index: 10;
+  }
+
+  /* Keep the real size, so the editor opens like a window. */
+  &::view-transition-old(lab-code),
+  &::view-transition-new(lab-code) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: top left;
+    transform-origin: top left;
+  }
+}
+
+::view-transition-old(.page-fade),
+::view-transition-new(.page-fade) {
+  animation-duration: 150ms;
+}
+
+:root:active-view-transition-type(open-challenge) {
+  &::view-transition-image-pair(lab-code) {
+    overflow: clip;
+    border-radius: var(--radius);
+  }
+  &::view-transition-old(lab-code) {
+    animation:
+      code-to-editor var(--lab-duration) var(--ease-snappy) both,
+      page-fade-out 90ms 70ms ease-in both;
+  }
+  &::view-transition-new(lab-code) {
+    animation: page-fade-in 160ms 130ms ease-out both;
+  }
+  &::view-transition-old(lesson-intro) {
+    animation: lab-away-up 80ms ease-out both;
+  }
+  &::view-transition-new(lab-output) {
+    animation: lab-from-below 260ms 90ms var(--ease-snappy) both;
+  }
+  &::view-transition-new(lab-chat) {
+    animation: lab-from-right 280ms 60ms var(--ease-snappy) both;
+  }
+}
+
+:root:active-view-transition-type(open-lesson) {
+  &::view-transition-old(lab-code) {
+    animation: page-fade-out 80ms ease-out both;
+  }
+  &::view-transition-new(lab-code) {
+    animation:
+      code-from-editor var(--lab-duration) var(--ease-snappy) both,
+      page-fade-in 120ms 40ms ease-out both;
+  }
+  &::view-transition-old(lab-output) {
+    animation: lab-away-down 150ms ease-in both;
+  }
+  &::view-transition-old(lab-chat) {
+    animation: lab-away-right 160ms ease-in both;
+  }
+  &::view-transition-new(lesson-intro) {
+    animation: lab-from-above 240ms 100ms var(--ease-snappy) both;
+  }
+}
+
+@keyframes code-to-editor {
+  to {
+    transform: var(--in-editor);
+  }
+}
+@keyframes code-from-editor {
+  from {
+    transform: var(--in-editor);
+  }
+}
+@keyframes lab-away-up {
+  to {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+@keyframes lab-from-above {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+@keyframes lab-away-down {
+  to {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+@keyframes lab-from-below {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+@keyframes lab-away-right {
+  to {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+@keyframes lab-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+@keyframes roadmap-item-in {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  .roadmap-item {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
