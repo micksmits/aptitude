@@ -42,8 +42,7 @@ export function Liquid({
     }
 
     let simulation = simulations.get(id)!
-    const isNew = !simulation
-    if (isNew) {
+    if (!simulation) {
       simulation = new Simulation(liquid)
       simulations.set(id, simulation)
     }
@@ -84,8 +83,6 @@ export function Liquid({
     }
 
     resize()
-    // The card slides to its new place, and the liquid lags behind.
-    simulation.slosh(isNew ? 60 : 130)
     update()
 
     const resizes = new ResizeObserver(resize)

@@ -20,7 +20,6 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
 function createRenderer() {
   const canvas = document.createElement("canvas")
   const gl = canvas.getContext("webgl2", {
-    alpha: false,
     antialias: false,
     depth: false,
   })
@@ -48,7 +47,12 @@ function createRenderer() {
   const drops = new Float32Array(MAX_DROPS * 3)
   const drips = new Float32Array(MAX_DRIPS * 4)
 
-  function draw(target: HTMLCanvasElement, simulation: Simulation) {
+  function draw(
+    target: HTMLCanvasElement,
+    simulation: Simulation,
+    /** Leaves out the glass and the background. */
+    overPage = false
+  ) {
     if (!gl || gl.isContextLost()) return false
     const { width, height } = target
     // Only grows, because changing the size is slow.
@@ -74,13 +78,14 @@ function createRenderer() {
     gl.uniform3fv(at("uDrops"), drops)
     gl.uniform1i(at("uDropCount"), simulation.drops.length)
     gl.uniform1i(at("uStyle"), liquids[simulation.liquid].style)
+    gl.uniform1i(at("uOverPage"), overPage ? 1 : 0)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     // WebGL puts the origin at the bottom left.
     const from = canvas.height - height
-    target
-      .getContext("2d", { alpha: false })
-      ?.drawImage(canvas, 0, from, width, height, 0, 0, width, height)
+    const context = target.getContext("2d", { alpha: overPage })
+    if (overPage) context?.clearRect(0, 0, width, height)
+    context?.drawImage(canvas, 0, from, width, height, 0, 0, width, height)
     return true
   }
 

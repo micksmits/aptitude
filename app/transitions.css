@@ -139,6 +139,67 @@
   }
 }
 
+/* Starting a topic. See components/liquid/flood.ts. */
+
+.liquid-flood {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  p {
+    position: relative;
+    padding-inline: 1.5rem;
+    color: white;
+    font-size: clamp(2rem, 7vw, 4.5rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow:
+      0 2px 6px rgb(0 0 0 / 0.65),
+      0 0 40px rgb(0 0 0 / 0.6);
+    /* Overshoots, so it pops up like something that floats. */
+    animation: flood-title-in 420ms 240ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  &[data-draining] p {
+    animation: flood-title-out 240ms ease-in both;
+  }
+}
+
+/* The list in a topic. */
+.topic-content {
+  overflow: clip;
+  height: var(--collapsible-panel-height);
+  transition: height 220ms var(--ease-snappy);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    height: 0;
+  }
+}
+
+@keyframes flood-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(70%) scale(0.8);
+  }
+}
+@keyframes flood-title-out {
+  to {
+    opacity: 0;
+    transform: translateY(90%);
+  }
+}
 @keyframes code-to-editor {
   to {
     transform: var(--in-editor);
@@ -215,5 +276,8 @@
   .roadmap-item {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
+  }
+  .topic-content {
+    transition: none;
   }
 }

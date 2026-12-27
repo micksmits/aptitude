@@ -22,6 +22,8 @@ uniform int uDropCount;
 uniform vec4 uDrips[${MAX_DRIPS}];
 uniform int uDripCount;
 uniform int uStyle;
+// Over the page instead of in a card: no glass, and see-through above it.
+uniform bool uOverPage;
 
 out vec4 outColor;
 
@@ -115,7 +117,7 @@ float field(vec2 p) {
     float drop = length(p - uDrops[i].xy) - uDrops[i].z;
     d = melt(d, drop, 9.0);
   }
-  return uStyle == 3 ? melt(d, drips(p), 9.0) : d;
+  return uStyle == 3 && !uOverPage ? melt(d, drips(p), 9.0) : d;
 }
 
 // Glowing specks that rise and twinkle. Each one lives in its own cell.
@@ -369,12 +371,17 @@ void main() {
   vec3 c = paint(uStyle, p, d, slope);
 
   // The glass: darker at the sides, with a soft reflection.
-  vec2 side = min(p, uSize - p);
-  c *= 0.72 + 0.28 * smoothstep(0.0, 26.0, min(side.x, side.y));
-  c += 0.022 * smoothstep(0.0, 1.0, p.y / uSize.y) * smoothstep(0.05, 0.0, abs(p.x / uSize.x - 0.13 - 0.06 * p.y / uSize.y));
+  float cover = 1.0;
+  if (uOverPage) {
+    cover = max(smoothstep(0.7, -0.7, d), 0.85 * exp(-max(d, 0.0) / 26.0));
+  } else {
+    vec2 side = min(p, uSize - p);
+    c *= 0.72 + 0.28 * smoothstep(0.0, 26.0, min(side.x, side.y));
+    c += 0.022 * smoothstep(0.0, 1.0, p.y / uSize.y) * smoothstep(0.05, 0.0, abs(p.x / uSize.x - 0.13 - 0.06 * p.y / uSize.y));
+  }
 
   // Bright colors run towards white, and noise hides color bands.
   c = mix(c, 1.0 - exp(-c * 1.5), 0.45);
   c += (hash(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) / 160.0;
-  outColor = vec4(c, 1.0);
+  outColor = vec4(clamp(c, 0.0, 1.0) * cover, cover);
 }`

@@ -70,9 +70,11 @@ async function tokenize(code: string, language: string): Promise<Token[][]> {
 
 /** Works out what stays, moves, appears and disappears between the steps. */
 export async function getCodeAnimation(
-  steps: string[],
+  codes: string[],
   language: string
 ): Promise<CodeAnimation> {
+  // Go uses tabs, but a tab has no fixed number of columns.
+  const steps = codes.map((code) => code.replaceAll("\t", "    "))
   const tokens: AnimatedToken[] = []
   let previous: { token: Token; animated: AnimatedToken }[][] = []
 

@@ -68,6 +68,28 @@ export function LessonPlayer({
     void saveNow(id, { done: true }).then(() => router.refresh())
   }, [isFinished, id, router])
 
+  const introRef = React.useRef<HTMLDivElement>(null)
+  const codeRef = React.useRef<HTMLDivElement>(null)
+  const { focus } = steps[step]
+  // On a small screen, a long program can be higher than the page.
+  React.useEffect(() => {
+    if (!focus?.length || !introRef.current || !codeRef.current) return
+    const code = codeRef.current.getBoundingClientRect()
+    const lineHeight = code.height / animation.lines
+    const first = code.top + (Math.min(...focus) - 1) * lineHeight
+    const last = code.top + Math.max(...focus) * lineHeight
+    const top = introRef.current.offsetHeight
+    const bottom = window.innerHeight - lineHeight
+    if (first >= top && last <= bottom) return
+    // In the middle, or from the first line if they don't all fit.
+    const middle = (first + last - top - bottom) / 2
+    const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches
+    window.scrollBy({
+      top: Math.min(middle, first - top),
+      behavior: isCalm ? "instant" : "smooth",
+    })
+  }, [run, step, focus, animation.lines])
+
   function goTo(target: number) {
     if (target < 0 || target >= steps.length) return
     setPosition({ run, step: target, previousStep: step })
@@ -78,7 +100,11 @@ export function LessonPlayer({
       aria-label="Lesson"
       className="flex w-full max-w-4xl flex-col gap-8"
     >
-      <div className="lesson-intro flex items-start justify-between gap-6">
+      {/* Stays visible when the code scrolls. */}
+      <div
+        ref={introRef}
+        className="lesson-intro sticky top-0 z-10 -my-4 flex items-start justify-between gap-6 bg-background py-4"
+      >
         {/* All texts share one place, so the code below never jumps. */}
         <div className="grid min-w-0 flex-1">
           {steps.map(({ text }, index) => (
@@ -141,10 +167,12 @@ export function LessonPlayer({
       </div>
 
       <div className="lab-code @container">
-        {/* As large as fits: a character is 0.6em wide. */}
+        {/* As large as fits, next to what is above it: a character is 0.6em wide,
+            and a line 1.7em high. Longer programs scroll on small screens. */}
         <div
+          ref={codeRef}
           style={{
-            fontSize: `min(calc(100cqi / ${animation.columns * 0.605}), 1.75rem)`,
+            fontSize: `min(calc(100cqi / ${animation.columns * 0.605}), max(calc((100svh - 18rem) / ${animation.lines * 1.7}), 0.8rem), 1.75rem)`,
           }}
         >
           <AnimatedCode
